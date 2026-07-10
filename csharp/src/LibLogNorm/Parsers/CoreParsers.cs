@@ -81,7 +81,13 @@ internal static class CoreParsers
             ctx.Error("string-to type needs 'extradata' parameter");
             return ErrorCodes.BadConfig;
         }
-        pdata = new StringToData { ToFind = ed.GetValue<string>() };
+        string toFind = ed.GetValue<string>();
+        if (toFind.Length == 0)
+        {
+            ctx.Error("string-to type requires non-empty 'extradata'");
+            return ErrorCodes.BadConfig;
+        }
+        pdata = new StringToData { ToFind = toFind };
         return 0;
     }
 

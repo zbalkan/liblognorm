@@ -82,11 +82,13 @@ internal static class RepeatParser
             }
             else if (string.Equals(key, "option.permitMismatchInParser", StringComparison.OrdinalIgnoreCase))
             {
-                permitMismatch = (val as JsonValue)?.GetValue<bool>() ?? false;
+                if (val is JsonValue jv && jv.TryGetValue(out bool b))
+                    permitMismatch = b;
             }
             else if (string.Equals(key, "option.failOnDuplicate", StringComparison.OrdinalIgnoreCase))
             {
-                failOnDuplicate = (val as JsonValue)?.GetValue<bool>() ?? false;
+                if (val is JsonValue jv2 && jv2.TryGetValue(out bool b2))
+                    failOnDuplicate = b2;
             }
             else
             {
