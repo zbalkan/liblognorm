@@ -41,7 +41,7 @@ This is a **direct port of the v2 engine only**:
 - `tools/LogNormalizer.Cli/` — a small CLI (`lognormalizer`), analogous to
   the C project's `src/lognormalizer.c`: `-r <rulebase>` to load, then reads
   messages from stdin (or `-m <message>`) and prints one JSON object per line.
-- `tests/LibLogNorm.Tests/` — xUnit tests. Fixtures are behavioral cases
+- `tests/LibLogNorm.Tests/` — MSTest tests. Fixtures are behavioral cases
   ported from the C project's `tests/*.sh` shell fixtures (verified against
   the real expected output, not blindly copied — the original shell harness's
   `assert_output_json_eq` only checks a *subset* of fields are present, so a

@@ -1,5 +1,5 @@
 using LibLogNorm;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using static LibLogNorm.Tests.TestHelpers;
 
 namespace LibLogNorm.Tests;
@@ -11,22 +11,23 @@ namespace LibLogNorm.Tests;
 /// alternative_*.sh, usrdef_*.sh, annotate.sh, strict_prefix_*.sh and
 /// field_rest.sh.
 /// </summary>
+[TestClass]
 public class PdagBehaviorTests
 {
-    [Fact]
+    [TestMethod]
     public void Repeat_CollectsSingleFieldPerIteration()
     {
         const string rb = """
             rule=:a %{"name":"numbers", "type":"repeat", "parser": {"name":"n", "type":"number"}, "while": {"type":"literal", "text":", "} }% b %w:word%
             """;
         var (r, j) = Normalize(rb, "a 1, 2, 3, 4 b test");
-        Assert.Equal(0, r);
+        Assert.AreEqual(0, r);
         AssertJsonEquals("""
             { "w": "test", "numbers": [ { "n": "1" }, { "n": "2" }, { "n": "3" }, { "n": "4" } ] }
             """, j);
     }
 
-    [Fact]
+    [TestMethod]
     public void Repeat_CollectsMultiFieldPerIteration()
     {
         const string rb = """
@@ -36,14 +37,14 @@ public class PdagBehaviorTests
                }% b %w:word%
             """;
         var (r, j) = Normalize(rb, "a 1:2, 3:4, 5:6, 7:8 b test");
-        Assert.Equal(0, r);
+        Assert.AreEqual(0, r);
         AssertJsonEquals("""
             { "w": "test", "numbers": [ { "n2": "2", "n1": "1" }, { "n2": "4", "n1": "3" },
                                          { "n2": "6", "n1": "5" }, { "n2": "8", "n1": "7" } ] }
             """, j);
     }
 
-    [Fact]
+    [TestMethod]
     public void Alternative_TriesEachBranchInOrder()
     {
         const string rb = """
@@ -53,7 +54,7 @@ public class PdagBehaviorTests
         AssertJsonEquals("""{ "hex": "0x4711" }""", Normalize(rb, "a 0x4711 b").Json);
     }
 
-    [Fact]
+    [TestMethod]
     public void CustomType_NamedFieldInsideTypeDefinition()
     {
         const string rb = """
@@ -67,7 +68,7 @@ public class PdagBehaviorTests
             Normalize(rb, "an ip address 2001:DB8:0:1::10:1FF").Json);
     }
 
-    [Fact]
+    [TestMethod]
     public void CustomType_DotDotNamePushesValueUpToCallSite()
     {
         const string rb = """
@@ -79,7 +80,7 @@ public class PdagBehaviorTests
         AssertJsonEquals("""{ "ip": "127::1" }""", Normalize(rb, "an ip address 127::1").Json);
     }
 
-    [Fact]
+    [TestMethod]
     public void Annotate_AddsStaticFieldsPerTag()
     {
         const string rb = """
@@ -100,7 +101,7 @@ public class PdagBehaviorTests
             Normalize(rb, "<6>1 2016-09-02T07:41:07+02:00 server.example.net TAG - - -").Json);
     }
 
-    [Fact]
+    [TestMethod]
     public void PrefixRules_ShorterRuleStillMatchesWhenLongerOneFails()
     {
         const string rb = """
@@ -111,7 +112,7 @@ public class PdagBehaviorTests
         AssertJsonEquals("""{ "w1": "w1" }""", Normalize(rb, "a word w1").Json);
     }
 
-    [Fact]
+    [TestMethod]
     public void Backtracking_PicksMostSpecificMatchingRuleAmongSharedPrefix()
     {
         const string rb = """
@@ -138,29 +139,29 @@ public class PdagBehaviorTests
             Normalize(rb, "Outside:10.20.30.40/35 (40.30.20.10/35 brace missing").Json);
 
         var (r, j) = Normalize(rb, "Outside:10.20.30.40/aa 40.30.20.10/35");
-        Assert.NotEqual(0, r);
+        Assert.AreNotEqual(0, r);
         AssertJsonEquals("""
             { "originalmsg": "Outside:10.20.30.40/aa 40.30.20.10/35", "unparsed-data": "aa 40.30.20.10/35" }
             """, j);
     }
 
-    [Fact]
+    [TestMethod]
     public void Prefix_LineIsPrependedToEveryRule()
     {
         string rb = "prefix=%timestamp:date-rfc3164% %hostname:word% \n" +
                     "rule=:hello %name:word%";
         var (r, j) = Normalize(rb, "Aug 18 13:18:45 myhost hello world");
-        Assert.Equal(0, r);
+        Assert.AreEqual(0, r);
         AssertJsonEquals("""
             { "timestamp": "Aug 18 13:18:45", "hostname": "myhost", "name": "world" }
             """, j);
     }
 
-    [Fact]
+    [TestMethod]
     public void AddRuleOption_AttachesMockupRuleMetadata()
     {
         var (r, j) = Normalize("rule=:hello %name:word%", "hello world", LogNormOptions.AddRule);
-        Assert.Equal(0, r);
-        Assert.Equal("hello %name:word%", j["metadata"]!["rule"]!["mockup"]!.GetValue<string>());
+        Assert.AreEqual(0, r);
+        Assert.AreEqual("hello %name:word%", j["metadata"]!["rule"]!["mockup"]!.GetValue<string>());
     }
 }

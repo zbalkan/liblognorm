@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using LibLogNorm;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace LibLogNorm.Tests;
 
@@ -13,7 +13,7 @@ internal static class TestHelpers
         var errors = new List<string>();
         ctx.ErrorCallback = errors.Add;
         int loadResult = ctx.LoadSamplesFromString(rulebaseBody);
-        Assert.True(loadResult == 0, $"rulebase failed to load: {string.Join("; ", errors)}");
+        Assert.IsTrue(loadResult == 0, $"rulebase failed to load: {string.Join("; ", errors)}");
 
         int r = ctx.Normalize(message, out JsonObject json);
         return (r, json);
