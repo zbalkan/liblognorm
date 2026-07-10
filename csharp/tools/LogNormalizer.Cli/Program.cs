@@ -18,9 +18,21 @@ for (int i = 0; i < args.Length; i++)
     switch (args[i])
     {
         case "-r":
+            if (i + 1 >= args.Length)
+            {
+                Console.Error.WriteLine("error: -r requires a rulebase file argument");
+                PrintUsage();
+                return 1;
+            }
             rulebasePath = args[++i];
             break;
         case "-m":
+            if (i + 1 >= args.Length)
+            {
+                Console.Error.WriteLine("error: -m requires a message argument");
+                PrintUsage();
+                return 1;
+            }
             singleMessage = args[++i];
             break;
         case "-O":

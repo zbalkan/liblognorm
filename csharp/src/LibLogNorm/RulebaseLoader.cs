@@ -50,8 +50,6 @@ internal static class RulebaseLoader
         ctx.IncludeLevel++;
 
         int r = RunLoad(ctx, rulebase, checkRunaway: false);
-        if (r == 0 && ctx.IncludeLevel == 1)
-            PdagBuilder.Optimize(ctx);
 
         ctx.IncludeLevel--;
         ctx.ConfFile = savedFile;
@@ -101,10 +99,7 @@ internal static class RulebaseLoader
 
         ctx.ConfLineNumber++; /* "version=2" is line 1 */
         string body = newlineIdx >= 0 ? text[(newlineIdx + 1)..] : "";
-        int r = RunLoad(ctx, body, checkRunaway: true);
-        if (r == 0 && ctx.IncludeLevel == 1)
-            PdagBuilder.Optimize(ctx);
-        return r;
+        return RunLoad(ctx, body, checkRunaway: true);
     }
 
     /// <summary>

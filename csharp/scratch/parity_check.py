@@ -24,12 +24,25 @@ SKIP_FILES = {"exec.sh", "options.sh"}
 # constructs / features intentionally out of scope for this port or the harness
 SKIP_SUBSTR = ["_v1.sh", "turbo", "err_callback", "very_long_logline"]
 
-LINE_RE = re.compile(r"""^\s*(add_rule|execute|execute_with_string)\s+(['"])(.*)\2\s*(?:#.*)?$""")
-RESET_RE = re.compile(r"^\s*reset_rules\b")
+# DOTALL so a quoted body can span multiple physical lines (e.g. multi-line
+# "alternative"/"repeat" rule definitions written across several lines in the
+# .sh fixture); MULTILINE so ^/$ still anchor per line for the leading
+# whitespace and trailing inline-comment parts of the match.
+CALL_RE = re.compile(
+    r"""^[ \t]*(?:(reset_rules)\b|(add_rule|execute|execute_with_string)\s+(['"])(.*?)\3\s*(?:\#.*)?$)""",
+    re.MULTILINE | re.DOTALL,
+)
 
-
-def unescape_bash_single(s: str) -> str:
-    return s
+# A distinct sentinel for "output could not be parsed as JSON", so two
+# unrelated parse failures never compare equal to each other or to a literal
+# JSON null.
+class _ParseError:
+    def __init__(self, raw):
+        self.raw = raw
+    def __eq__(self, other):
+        return False
+    def __repr__(self):
+        return f"<unparseable: {self.raw!r}>"
 
 
 def extract_calls(path):
@@ -37,14 +50,11 @@ def extract_calls(path):
     with open(path, "r", errors="replace") as f:
         text = f.read()
     calls = []
-    for line in text.splitlines():
-        if RESET_RE.match(line):
+    for m in CALL_RE.finditer(text):
+        if m.group(1):
             calls.append(("reset", None))
-            continue
-        m = LINE_RE.match(line)
-        if m:
-            fn, _, body = m.groups()
-            calls.append((fn, body))
+        else:
+            calls.append((m.group(2), m.group(4)))
     return calls
 
 
@@ -59,6 +69,8 @@ def run_c(rulebase_text, message):
             [C_BIN, "-r", rb_path, "-e", "json"],
             input=message + "\n", capture_output=True, text=True, env=env, timeout=10,
         )
+        if p.returncode != 0:
+            raise RuntimeError(f"C binary exited {p.returncode}: {p.stderr.strip()}")
         return p.stdout.strip()
     finally:
         os.unlink(rb_path)
@@ -73,6 +85,8 @@ def run_csharp(rulebase_text, message):
             ["dotnet", CSHARP_CLI_DLL, "-r", rb_path],
             input=message + "\n", capture_output=True, text=True, timeout=10,
         )
+        if p.returncode != 0:
+            raise RuntimeError(f"C# CLI exited {p.returncode}: {p.stderr.strip()}")
         return p.stdout.strip(), p.stderr.strip()
     finally:
         os.unlink(rb_path)
@@ -82,7 +96,7 @@ def normalize_json(s):
     try:
         return json.loads(s)
     except Exception:
-        return None
+        return _ParseError(s)
 
 
 def main():
@@ -128,15 +142,21 @@ def main():
 
                 c_json = normalize_json(c_out)
                 cs_json = normalize_json(cs_out)
-                if c_json != cs_json:
+                if isinstance(c_json, _ParseError) or isinstance(cs_json, _ParseError):
+                    parse_errors.append((base, message, c_out, cs_out))
+                elif c_json != cs_json:
                     mismatches.append((base, message, c_out, cs_out, cs_err))
 
     print(f"Total execute() cases replayed: {total}")
     print(f"Mismatches: {len(mismatches)}")
+    print(f"Unparseable outputs: {len(parse_errors)}")
     print(f"Crashes/errors: {len(crashes)}")
     print()
     for base, msg, err in crashes[:30]:
         print(f"[CRASH] {base}: {msg!r}\n  {err}")
+    print()
+    for base, msg, c_out, cs_out in parse_errors[:30]:
+        print(f"[UNPARSEABLE] {base}: {msg!r}\n  C:  {c_out!r}\n  CS: {cs_out!r}")
     print()
     for base, msg, c_out, cs_out, cs_err in mismatches[:80]:
         print(f"[MISMATCH] {base}")

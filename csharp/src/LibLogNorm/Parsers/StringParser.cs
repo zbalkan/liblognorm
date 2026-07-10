@@ -174,7 +174,8 @@ internal static class StringParser
             }
             else if (string.Equals(key, "option.dashIsEmpty", StringComparison.OrdinalIgnoreCase))
             {
-                data.DashIsEmpty = (val as JsonValue)?.GetValue<bool>() ?? false;
+                if (val is JsonValue jv && jv.TryGetValue(out bool b))
+                    data.DashIsEmpty = b;
             }
             else
             {
