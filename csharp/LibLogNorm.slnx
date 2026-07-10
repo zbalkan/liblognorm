@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LibLogNorm/LibLogNorm.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LibLogNorm.Tests/LibLogNorm.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LogNormalizer.Cli/LogNormalizer.Cli.csproj" />
+  </Folder>
+</Solution>
