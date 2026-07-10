@@ -45,6 +45,22 @@ public class PdagBehaviorTests
     }
 
     [TestMethod]
+    public void Repeat_StopsWhenParserAndWhileBothMatchZeroWidth()
+    {
+        /* "char-separated" always succeeds and can match zero characters
+         * when already positioned on a terminator; if both "parser" and
+         * "while" do so at the same offset forever, the loop must break
+         * instead of hanging. */
+        const string rb = """
+            rule=:a %{"name":"reps", "type":"repeat",
+                "parser": {"name":"n", "type":"char-sep", "extradata":","},
+                "while": {"type":"char-sep", "extradata":","} }% b
+            """;
+        var task = System.Threading.Tasks.Task.Run(() => Normalize(rb, "a ,b"));
+        Assert.IsTrue(task.Wait(System.TimeSpan.FromSeconds(5)), "repeat parser hung instead of terminating");
+    }
+
+    [TestMethod]
     public void Alternative_TriesEachBranchInOrder()
     {
         const string rb = """

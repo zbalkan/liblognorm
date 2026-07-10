@@ -89,6 +89,16 @@ public class StructuredParserTests
     }
 
     [TestMethod]
+    public void Cef_RejectsDanglingBackslashAtEndOfLastExtensionValue()
+    {
+        /* a trailing, unfinished escape in the very last extension value must
+         * be rejected, not crash the extraction with an out-of-range access */
+        var (r, _) = Normalize("rule=:%f:cef%",
+            "CEF:0|Vendor|Product|Version|Signature ID|some name|Severity| bb=value\\");
+        Assert.AreNotEqual(0, r);
+    }
+
+    [TestMethod]
     public void CheckpointLea_ParsesSemicolonTerminatedFields()
     {
         var (r, j) = Normalize("rule=:%f:checkpoint-lea%", "tcp_flags: RST-ACK; src: 192.168.0.1;");

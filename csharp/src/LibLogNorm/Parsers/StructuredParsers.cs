@@ -456,6 +456,11 @@ internal static class StructuredParsers
             }
         }
 
+        /* a dangling escape at end-of-string (no char to complete it) would
+         * otherwise let the caller index one past the value below */
+        if (inEscape)
+            return false;
+
         /* iLastWordBegin can never be offset zero: the CEF header starts there */
         if (i < npb.StrLen)
             iEndVal = iLastWordBegin == 0 ? i : iLastWordBegin - 1;

@@ -127,6 +127,7 @@ internal static class RepeatParser
 
         do
         {
+            int roundStart = strtoffs;
             parsedValue ??= new JsonObject();
             Pdag? endNode = null;
             r = Normalizer.NormalizeRec(npb, data.Parser, strtoffs, bPartialMatch: true,
@@ -168,6 +169,11 @@ internal static class RepeatParser
                 null, ref endNode, failOnDuplicate: false, curJson: null, parserName);
             if (r == 0)
                 strtoffs = npb.ParsedTo;
+
+            /* neither the parser nor the while-condition advanced the offset
+             * this round; looping further would never terminate */
+            if (strtoffs == roundStart)
+                break;
         } while (r == 0);
 
         parsed = strtoffs - offs;

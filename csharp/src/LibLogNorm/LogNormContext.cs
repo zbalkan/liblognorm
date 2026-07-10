@@ -43,6 +43,25 @@ public sealed class LogNormContext
     internal string? ConfFile;
     internal int ConfLineNumber;
 
+    private bool _pdagOptimized;
+
+    /// <summary>
+    /// Optimization (literal-path compaction) is deferred until the PDAG is
+    /// actually used, rather than run after every top-level rulebase load.
+    /// Compaction is not safe to run more than once against the same nodes
+    /// (a later load's parser lookup keys off pre-compaction config text), so
+    /// running it once, after all loads a caller makes before first use, is
+    /// what keeps "load several rulebases, then normalize" working correctly.
+    /// </summary>
+    internal void EnsureOptimized()
+    {
+        if (!_pdagOptimized)
+        {
+            _pdagOptimized = true;
+            PdagBuilder.Optimize(this);
+        }
+    }
+
     /// <summary>
     /// Load a rulebase file (must be a v2 rulebase starting with "version=2").
     /// Rules are added to whatever has been loaded before.
@@ -65,7 +84,10 @@ public sealed class LogNormContext
     /// like the C library.
     /// </summary>
     public int Normalize(string message, out JsonObject result)
-        => Normalizer.Normalize(this, message, out result);
+    {
+        EnsureOptimized();
+        return Normalizer.Normalize(this, message, out result);
+    }
 
     /// <summary>Convenience wrapper returning the result as a JSON string.</summary>
     public int NormalizeToString(string message, out string json)
@@ -79,7 +101,11 @@ public sealed class LogNormContext
     /// Generate a GraphViz DOT description of the main PDAG component,
     /// useful to inspect how the rulebase was compiled.
     /// </summary>
-    public string GenerateDot() => PdagBuilder.GenerateDot(this);
+    public string GenerateDot()
+    {
+        EnsureOptimized();
+        return PdagBuilder.GenerateDot(this);
+    }
 
     internal void Debug(string msg) => DebugCallback?.Invoke(msg);
 

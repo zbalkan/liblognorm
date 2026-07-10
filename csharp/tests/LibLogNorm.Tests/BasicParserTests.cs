@@ -153,4 +153,23 @@ public class BasicParserTests
             { "originalmsg": "\"unterminated", "unparsed-data": "\"unterminated" }
             """, j);
     }
+
+    [TestMethod]
+    public void StringTo_RejectsEmptyExtradataAsBadConfig()
+    {
+        var errors = new List<string>();
+        var ctx = new LogNormContext { ErrorCallback = errors.Add };
+        int r = ctx.LoadSamplesFromString("""rule=:%f:string-to:%""");
+        Assert.AreNotEqual(0, r);
+    }
+
+    [TestMethod]
+    public void Literal_DecodesMultiByteUtf8HexEscapeAsOneCodepoint()
+    {
+        /* "\xC3\xA9" is the two-byte UTF-8 encoding of U+00E9 (é); each byte
+         * must combine into that single codepoint, not two separate chars */
+        var (r, j) = Normalize("""rule=:caf\xC3\xA9 %f:rest%""", "café bar");
+        Assert.AreEqual(0, r);
+        AssertJsonEquals("""{ "f": "bar" }""", j);
+    }
 }
